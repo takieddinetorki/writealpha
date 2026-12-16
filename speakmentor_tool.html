@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base target="_top">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+</head>
+<body>
+<title>SpeakMentor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Literata:ital,wght@0,600;1,500;1,600&family=Noto+Kufi+Arabic:wght@500&display=swap">
+<style>
+  /* Layout: one narrow column, phone first. Banner, then a single working card per screen.
+     During practice the answer box stays pinned to the bottom of the screen.
+     Light mode only, to match WriteMentor. Change the brand colours here to match it exactly. */
+  :root {
+    --paper: #f2f6f5;
+    --surface: #ffffff;
+    --ink: #132a2e;
+    --muted: #54686c;
+    --line: #d2dcda;
+    --brand: #0d5c63;
+    --brand-deep: #083f45;
+    --brand-tint: #e1eeed;
+    --on-brand: #ffffff;
+    --on-brand-soft: #cfe5e3;
+    --grammar: #a2441c;
+    --grammar-tint: #fbede6;
+    --vocab: #58469a;
+    --vocab-tint: #eeebf8;
+    --check: #7d5c00;
+    --check-tint: #faf1d4;
+    --good: #1a6d42;
+    --good-tint: #e3f2e9;
+    --live: #bd3a2a;
+    --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-display: "Literata", Georgia, "Times New Roman", serif;
+    --font-ar: "Noto Kufi Arabic", "Segoe UI", Tahoma, sans-serif;
+    --r: 14px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 16px/1.5 var(--font-body);
+    -webkit-text-size-adjust: 100%;
+  }
+  p, h1, h2, h3, ul, ol { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+  .app {
+    max-width: 600px;
+    margin-inline: auto;
+    padding-inline: 16px;
+    padding-block: 12px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .preview-note {
+    background: var(--check-tint);
+    color: var(--check);
+    border: 1px solid #e6d596;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.86rem;
+    font-weight: 500;
+  }
+  .preview-note.saved { background: var(--good-tint); color: var(--good); border-color: #b9dcc6; }
+  .preview-note.failed { background: var(--grammar-tint); color: var(--grammar); border-color: #eac3b0; }
+
+  /* Banner */
+  .banner {
+    background: var(--brand);
+    color: var(--on-brand);
+    border-radius: var(--r);
+    padding: 22px 20px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .banner .org {
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--on-brand-soft);
+    margin-bottom: 10px;
+  }
+  .banner .welcome { font-size: 0.95rem; color: var(--on-brand-soft); }
+  .banner h1 {
+    font: 600 2.5rem/1.05 var(--font-display);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .banner h1 em { font-style: italic; font-weight: 500; color: #f4d58a; }
+  .banner .sub { font-size: 0.95rem; color: var(--on-brand-soft); }
+  .motto {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .motto [lang="ar"] { font-family: var(--font-ar); font-weight: 500; }
+
+  /* Slim bar used during practice */
+  .topbar {
+    background: var(--brand);
+    color: var(--on-brand);
+    border-radius: var(--r);
+    padding: 10px 12px 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .topbar .mark { font: 600 1.2rem/1 var(--font-display); }
+  .topbar .mark em { font-style: italic; font-weight: 500; color: #f4d58a; }
+  .topbar .where { min-width: 0; flex: 1; font-size: 0.82rem; color: var(--on-brand-soft); line-height: 1.3; }
+  .topbar button {
+    flex: none;
+    background: transparent;
+    color: var(--on-brand);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .topbar button:focus-visible { outline-color: #f4d58a; }
+
+  /* Cards and type */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  h2 { font: 600 1.25rem/1.25 var(--font-display); text-wrap: balance; }
+  h3 { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+  .lead { color: var(--ink); }
+  .small { font-size: 0.86rem; color: var(--muted); }
+  .lbl { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 4px; }
+  .req { color: var(--live); }
+
+  input[type="text"], input[type="password"], input[type="email"], textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 11px 12px;
+  }
+  textarea { resize: vertical; min-height: 76px; display: block; }
+  input:focus-visible, textarea:focus-visible { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-tint); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pair > * { min-width: 0; }
+
+  .btn {
+    border: 1.5px solid var(--brand);
+    background: var(--brand);
+    color: var(--on-brand);
+    border-radius: 999px;
+    padding: 12px 20px;
+    font-weight: 700;
+    min-height: 48px;
+  }
+  .btn:hover { background: var(--brand-deep); border-color: var(--brand-deep); }
+  .btn.ghost { background: var(--surface); color: var(--brand); }
+  .btn.ghost:hover { background: var(--brand-tint); border-color: var(--brand); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .err { color: var(--live); font-size: 0.88rem; font-weight: 600; }
+
+  details.status { border-top: 1px solid var(--line); padding-top: 12px; }
+  details.status summary { font-weight: 600; font-size: 0.92rem; color: var(--brand); cursor: pointer; }
+  .status-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; font-size: 0.9rem; }
+  .status-list li { display: grid; grid-template-columns: 6.6rem 1fr; gap: 10px; align-items: start; }
+  .status-list li > span:last-child { min-width: 0; }
+  .pill {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .pill.good { background: var(--good-tint); color: var(--good); }
+  .pill.sim { background: var(--check-tint); color: var(--check); }
+  .pill.todo { background: #e9edec; color: var(--muted); }
+  .pill.grammar { background: var(--grammar-tint); color: var(--grammar); }
+  .pill.vocab { background: var(--vocab-tint); color: var(--vocab); }
+  .pill.check { background: var(--check-tint); color: var(--check); }
+
+  /* Choose screen */
+  .books { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .book {
+    min-width: 0;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 8px;
+    text-align: center;
+    line-height: 1.25;
+  }
+  .book b { display: block; font-size: 0.95rem; }
+  .book span { font-size: 0.78rem; color: var(--muted); }
+  .book[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-tint); }
+  .units { display: flex; flex-direction: column; gap: 6px; }
+  .unit {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+    min-height: 48px;
+  }
+  .unit .n { flex: none; font-weight: 700; font-size: 0.86rem; color: var(--muted); width: 3.4rem; }
+  .unit .t { flex: 1; min-width: 0; font-weight: 600; }
+  .unit[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-tint); }
+  .unit:disabled { cursor: default; background: var(--paper); }
+  .unit:disabled .t { color: var(--muted); font-weight: 400; }
+  .radios { display: flex; flex-direction: column; gap: 8px; }
+  .radios label { display: flex; gap: 10px; align-items: flex-start; }
+  .radios input { margin-top: 4px; accent-color: var(--brand); width: 18px; height: 18px; flex: none; }
+
+  /* Practice screen */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .steps li {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1.5px solid var(--line);
+    background: var(--surface);
+    border-radius: 999px;
+    padding: 6px 4px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .steps li b {
+    width: 20px; height: 20px; flex: none;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: var(--line);
+    color: var(--ink);
+    font-size: 0.74rem;
+  }
+  .steps li.on { border-color: var(--brand); color: var(--brand-deep); background: var(--brand-tint); }
+  .steps li.on b { background: var(--brand); color: var(--on-brand); }
+  .count { font-size: 0.86rem; font-weight: 600; color: var(--muted); text-align: center; }
+
+  .thread { display: flex; flex-direction: column; gap: 10px; min-height: 34vh; }
+  .msg { max-width: 88%; padding: 10px 14px; border-radius: 16px; overflow-wrap: anywhere; }
+  .msg .who { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 2px; }
+  .msg.tutor { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .msg.tutor .who { color: var(--brand); }
+  .msg.student { align-self: flex-end; background: var(--brand); color: var(--on-brand); border-bottom-right-radius: 4px; }
+  .msg.student .who { color: var(--on-brand-soft); }
+  .msg.typing { color: var(--muted); font-style: italic; }
+
+  .fb {
+    align-self: stretch;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: var(--r);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .fb-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .fb-head b { font: 600 1.05rem/1.2 var(--font-display); }
+  .fb-head span { font-size: 0.8rem; color: var(--muted); }
+  .fb-items { display: flex; flex-direction: column; gap: 12px; }
+  .fb-items li { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+  .swap { font-weight: 600; overflow-wrap: anywhere; }
+  .swap s { color: var(--grammar); text-decoration-thickness: 2px; font-weight: 500; }
+  .swap .to { color: var(--good); }
+  .why { font-size: 0.9rem; color: var(--muted); }
+  .fixed { background: var(--good-tint); border-radius: 10px; padding: 10px 12px; }
+  .fixed h3 { color: var(--good); margin-bottom: 2px; }
+  .fixed p { font-weight: 600; overflow-wrap: anywhere; }
+  .fb.note { background: var(--check-tint); border-color: #e6d596; color: var(--check); font-size: 0.9rem; font-weight: 500; }
+  .fb.ok { background: var(--good-tint); border-color: #b9dcc6; color: var(--good); font-weight: 600; }
+
+  .composer {
+    position: sticky;
+    bottom: 0;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    margin-inline: -16px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hint { font-size: 0.9rem; font-weight: 600; }
+  .tip { font-size: 0.86rem; background: var(--check-tint); color: var(--check); border-radius: 10px; padding: 8px 10px; }
+  .input-row { display: flex; gap: 12px; align-items: flex-start; }
+  .input-row .field { flex: 1; min-width: 0; }
+  .mic {
+    flex: none;
+    width: 60px; height: 60px;
+    margin-top: 22px;
+    border-radius: 50%;
+    border: none;
+    background: var(--brand);
+    color: var(--on-brand);
+    display: grid; place-items: center;
+    position: relative;
+  }
+  .mic:hover { background: var(--brand-deep); }
+  .mic.live { background: var(--live); }
+  .mic.live::after {
+    content: "";
+    position: absolute; inset: -6px;
+    border-radius: 50%;
+    border: 3px solid var(--live);
+    opacity: 0.5;
+    animation: ring 1s ease-out infinite;
+  }
+  @keyframes ring { from { transform: scale(0.9); opacity: 0.7; } to { transform: scale(1.25); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .mic.live::after { animation: none; } }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .actions .btn { flex: 1 1 140px; }
+
+  /* Summary */
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.9rem; color: var(--muted); }
+  .facts b { color: var(--ink); }
+  .bullets { display: flex; flex-direction: column; gap: 6px; }
+  .bullets li { padding-left: 18px; position: relative; }
+  .bullets li::before { content: ""; position: absolute; left: 2px; top: 0.6em; width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
+  .corr { display: flex; flex-direction: column; gap: 12px; }
+  .corr li { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .corr li:last-child { border-bottom: none; padding-bottom: 0; }
+  .corr .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .vocab { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); gap: 6px 14px; font-size: 0.94rem; }
+  .vocab dt { font-weight: 700; overflow-wrap: anywhere; }
+  .vocab dd { margin: 0; color: var(--muted); }
+  @media (max-width: 380px) { .vocab { grid-template-columns: 1fr; gap: 0; } .vocab dd { margin-bottom: 8px; } }
+
+  .foot { text-align: center; font-size: 0.84rem; color: var(--muted); font-style: italic; }
+</style>
+
+<div class="app">
+  <p class="preview-note" id="modeNote">Preview. The tutor, the microphone and the feedback are simulated with sample answers. Nothing is saved.</p>
+
+  <header class="banner" id="banner">
+    <p class="org">Learning Resource &amp; Support Centre</p>
+    <p class="welcome">Welcome to</p>
+    <h1>Speak<em>Mentor</em></h1>
+    <p class="sub">for students and teachers</p>
+    <p class="motto"><span>No student left behind</span><span lang="ar" dir="rtl">لا نترك أحدًا خلف الركب</span></p>
+  </header>
+
+  <div class="topbar" id="topbar" hidden>
+    <span class="mark">Speak<em>Mentor</em></span>
+    <span class="where" id="where"></span>
+    <button type="button" id="voiceBtn" hidden aria-pressed="true">Voice: on</button>
+    <button type="button" id="endBtn">End session</button>
+  </div>
+
+  <!-- 1. Sign in -->
+  <section class="card" id="scr-signin">
+    <p class="lead" id="lead">This is where you practise speaking English with a patient tutor. Answer each question, check what the microphone heard, read one or two corrections, and say the sentence again.</p>
+    <p class="small">SpeakMentor checks grammar and vocabulary. It does not check pronunciation.</p>
+    <form id="signinForm" novalidate>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div>
+          <label class="lbl" for="sm-name">Your name or ID (optional)</label>
+          <input type="text" id="sm-name" autocomplete="off">
+          <p class="small" style="margin-top:4px">Shown on your own summary screen only. It is not saved.</p>
+        </div>
+        <div class="pair">
+          <div>
+            <label class="lbl" for="sm-code">Access Code <span class="req">*</span></label>
+            <input type="text" id="sm-code" autocomplete="off" autocapitalize="characters">
+          </div>
+          <div>
+            <label class="lbl" for="sm-pin">PIN <span class="req">*</span></label>
+            <input type="password" id="sm-pin" autocomplete="off">
+          </div>
+        </div>
+        <p class="small" id="signinNote"></p>
+        <p class="err" id="signinErr" hidden></p>
+        <button type="submit" class="btn" id="signinBtn">Start</button>
+      </div>
+    </form>
+
+    <details class="status" id="forgot" hidden>
+      <summary>Forgot your Access Code or PIN?</summary>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+        <div>
+          <label class="lbl" for="sm-email">Your email</label>
+          <input type="email" id="sm-email" autocomplete="email">
+        </div>
+        <button type="button" class="btn ghost" id="forgotBtn">Request my code</button>
+        <p class="small" id="forgotMsg" hidden></p>
+      </div>
+    </details>
+
+    <details class="status">
+      <summary>What works in this version</summary>
+      <ul class="status-list">
+        <li><span class="pill good">Working</span><span id="stWorking">All screens, the four steps, the transcript check, the say it again step, the session summary, and the feedback timing switch.</span></li>
+        <li id="stSim"><span class="pill sim">Simulated</span><span>Tutor replies, the microphone, and the feedback. They follow prepared sample answers for Book 1, Unit 1.</span></li>
+        <li><span class="pill todo">Not built yet</span><span id="stTodo">Real AI replies, voice input, spoken replies, and the teacher area. Sign-in and saving work only in the test version, not in this preview.</span></li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- 2. Choose -->
+  <section class="card" id="scr-choose" hidden>
+    <h2>Choose your book</h2>
+    <div class="books" id="books"></div>
+    <h2>Choose your unit</h2>
+    <div class="units" id="units"></div>
+    <div>
+      <h3 style="margin-bottom:8px">Teacher setting (preview)</h3>
+      <div class="radios">
+        <label><input type="radio" name="sm-mode" id="sm-mode-each" value="each" checked><span>Feedback after each answer</span></label>
+        <label><input type="radio" name="sm-mode" id="sm-mode-end" value="end"><span>Feedback only at the end of the session</span></label>
+      </div>
+      <p class="small" style="margin-top:6px">In the finished tool only the teacher can change this.</p>
+    </div>
+    <button type="button" class="btn" id="startBtn">Start speaking practice</button>
+  </section>
+
+  <!-- 3. Practice -->
+  <section id="scr-chat" hidden style="display:flex;flex-direction:column;gap:12px">
+    <ol class="steps" id="steps" aria-label="Steps">
+      <li data-step="1"><b>1</b>Speak</li>
+      <li data-step="2"><b>2</b>Check</li>
+      <li data-step="3"><b>3</b>Fix</li>
+      <li data-step="4"><b>4</b>Repeat</li>
+    </ol>
+    <p class="count" id="count"></p>
+    <div class="thread" id="thread" aria-live="polite"></div>
+    <div class="composer" id="composer">
+      <p class="hint" id="hint"></p>
+      <p class="tip" id="tip" hidden></p>
+      <div class="input-row" id="inputRow">
+        <button type="button" class="mic" id="micBtn" aria-label="Microphone (simulated)">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+        </button>
+        <div class="field">
+          <label class="lbl" for="sm-answer" id="answerLbl">Your answer</label>
+          <textarea id="sm-answer" rows="3" placeholder="Tap the microphone or type here"></textarea>
+        </div>
+      </div>
+      <p class="small" id="micNote">Preview: tapping the microphone inserts a sample student answer.</p>
+      <p class="err" id="err" hidden></p>
+      <div class="actions" id="actions"></div>
+    </div>
+  </section>
+
+  <!-- 4. Summary -->
+  <section class="card" id="scr-summary" hidden>
+    <h2>Your session summary</h2>
+    <p class="facts" id="facts"></p>
+    <div><h3 style="margin-bottom:8px">Strengths</h3><ul class="bullets" id="strengths"></ul></div>
+    <div><h3 style="margin-bottom:8px">Corrections</h3><ul class="corr" id="corrections"></ul></div>
+    <div>
+      <h3 style="margin-bottom:8px">Useful vocabulary</h3>
+      <dl class="vocab" id="vocab"></dl>
+      <p class="small" style="margin-top:8px">Sample word list. It will be replaced by the Unit 1 target vocabulary from ReadMentor.</p>
+    </div>
+    <p class="preview-note" id="saveNote" role="status">Preview only. This summary is not saved.</p>
+    <button type="button" class="btn ghost" id="retryBtn" hidden>Try again</button>
+    <div class="actions">
+      <button type="button" class="btn" id="againBtn">Practise again</button>
+      <button type="button" class="btn ghost" id="otherBtn">Choose another unit</button>
+    </div>
+  </section>
+
+  <p class="foot">made for speakers who want to get better, one sentence at a time</p>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- Backend (Phase 2: sign-in and saving) ----------
+     Served from Apps Script: the page talks to the script directly.
+     Hosted elsewhere (for example writealpha.com): paste the web app URL below.
+     With neither, the page runs as a preview and nothing leaves the browser. */
+  const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbz89qUSexugrKF7Vzx8puyzxG102MBXIuncNmr2pgCcb93FJnUPPhC7YBcdsouUxuM/exec';
+  const GAS = !!(window.google && window.google.script && window.google.script.run);
+  const LIVE = GAS || !!BACKEND_URL;
+  /* Phase 4: voice. The browser turns speech into text and reads the tutor's replies aloud. */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const TTS = 'speechSynthesis' in window;
+  function api(action, data) {
+    const body = JSON.stringify(Object.assign({ action: action }, data));
+    if (GAS) {
+      return new Promise((resolve, reject) => {
+        window.google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).api(body);
+      });
+    }
+    return fetch(BACKEND_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: body
+    }).then((r) => r.json());
+  }
+
+  /* ---------- Content: Book 1, Unit 1 (sample script for the simulation) ---------- */
+  const BOOKS = [
+    { id: 1, name: 'Book 1' },
+    { id: 2, name: 'Book 2' },
+    { id: 3, name: 'Book 3' },
+    { id: 4, name: 'Book 4' }
+  ];
+  const UNIT = {
+    book: 1, unit: 1, title: 'Robots and AI at work',
+    opening: 'Hello! Today we talk about robots and AI at work.',
+    closing: 'Thank you. You shared clear ideas about robots and AI at work. Your summary is ready.',
+    turns: [
+      {
+        question: 'First question: where can we see robots at work today?',
+        heard: 'We can see robots in factory and in hospitals. They works all day.',
+        errors: [
+          { find: 'in factory', fix: 'in factories', type: 'grammar', why: 'There are many of them, so use the plural: factories.' },
+          { find: 'They works', fix: 'They work', type: 'grammar', why: 'After "they", the verb has no -s.' }
+        ],
+        strength: 'You gave two clear examples of places where robots work.',
+        reply: 'Yes, factories and hospitals are good examples.'
+      },
+      {
+        question: 'What jobs can a robot do in a factory?',
+        heard: "Robots can carry heavy boxes and bill cars. It don't get tired.",
+        tip: 'The student said "build cars", but the microphone heard "bill cars". This is why you check the text first. Change "bill" to "build", then confirm.',
+        errors: [
+          { find: 'bill cars', fix: 'build cars', type: 'check', why: 'The microphone may have heard this word wrong. Did you say "build"?' },
+          { find: "It don't", fix: "It doesn't", type: 'grammar', why: 'After "it", use "doesn\'t", not "don\'t".' }
+        ],
+        strength: 'You used "can" correctly to talk about ability.',
+        reply: 'Right, a robot does not get tired.'
+      },
+      {
+        question: 'Now think about AI. How can AI help a doctor or a teacher?',
+        heard: "AI can help doctor read an X-ray more fast. It can also answer students' questions.",
+        errors: [
+          { find: 'help doctor', fix: 'help a doctor', type: 'grammar', why: 'A singular job needs "a": a doctor.' },
+          { find: 'more fast', fix: 'faster', type: 'vocab', why: 'Short words take -er: fast, faster.' }
+        ],
+        strength: 'You added a second idea with "also".',
+        reply: 'Good ideas. AI can save time for doctors and teachers.'
+      },
+      {
+        question: 'Some people are afraid of robots. Will robots take all our jobs? What do you think?',
+        heard: 'I think robots will take some jobs, but they will also make new jobs. People must to learn new skills.',
+        errors: [
+          { find: 'must to learn', fix: 'must learn', type: 'grammar', why: 'After "must", use the verb without "to".' }
+        ],
+        strength: 'You gave an opinion with "I think" and joined two ideas with "but".',
+        reply: 'That is a clear opinion.'
+      },
+      {
+        question: 'Last question: what job do you want in the future, and can a robot do it?',
+        heard: 'I want be engineer. A robot cannot do it because engineers need creative.',
+        errors: [
+          { find: 'want be engineer', fix: 'want to be an engineer', type: 'grammar', why: 'Say "want to be", and use "an" before a job that starts with a vowel sound.' },
+          { find: 'need creative', fix: 'need creativity', type: 'vocab', why: 'After "need" use the noun: creativity.' }
+        ],
+        strength: 'You gave a reason with "because".',
+        reply: 'An engineer needs creativity, and that is hard for a robot.'
+      }
+    ],
+    vocab: [
+      ['robot', 'a machine that can do work'],
+      ['factory', 'a building where people or machines make things'],
+      ['artificial intelligence (AI)', 'computer programs that can learn and answer'],
+      ['task', 'a piece of work'],
+      ['replace', 'to take the place of someone or something'],
+      ['skill', 'something you can do well'],
+      ['creativity', 'the ability to make new ideas'],
+      ['engineer', 'a person who designs and builds things']
+    ]
+  };
+  const TYPE = { grammar: 'Grammar', vocab: 'Vocabulary', check: 'Word check' };
+
+  /* ---------- State ---------- */
+  const state = { book: 1, unit: 1, mode: 'each', turn: 0, phase: 'idle', log: [], current: null, run: 0, listening: false };
+
+  /* ---------- Helpers ---------- */
+  function h(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = text;
+    return el;
+  }
+  function later(fn, ms, run) {
+    setTimeout(() => { if (run === state.run) fn(); }, reduced ? Math.min(ms, 120) : ms);
+  }
+  function rx(s) {
+    const esc = s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['\u2019]");
+    return new RegExp('\\b' + esc + '\\b', 'i');
+  }
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const norm = (s) => s.toLowerCase().replace(/\u2019/g, "'").replace(/[.,!?;:"]/g, '').replace(/\s+/g, ' ').trim();
+  function toBottom() {
+    const top = document.documentElement.scrollHeight;
+    try { window.scrollTo({ top: top, behavior: reduced ? 'auto' : 'smooth' }); } catch (e) { window.scrollTo(0, top); }
+  }
+
+  /* ---------- Screens ---------- */
+  const SCREENS = ['signin', 'choose', 'chat', 'summary'];
+  function show(name) {
+    SCREENS.forEach((s) => { $('scr-' + s).hidden = s !== name; });
+    $('banner').hidden = name === 'chat';
+    $('topbar').hidden = name !== 'chat';
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- Sign in ---------- */
+  $('signinForm').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const code = $('sm-code').value.trim();
+    const pin = $('sm-pin').value.trim();
+    const err = $('signinErr');
+    if (!code || !pin) {
+      err.textContent = 'Enter your Access Code and your PIN. Both are required.';
+      err.hidden = false;
+      return;
+    }
+    err.hidden = true;
+    if (!LIVE) { renderChoose(); show('choose'); return; }
+    const btn = $('signinBtn');
+    const fail = (msg) => { err.textContent = msg; err.hidden = false; };
+    btn.disabled = true;
+    btn.textContent = 'Checking';
+    api('signin', { code: code, pin: pin }).then((res) => {
+      if (res && res.ok) {
+        state.token = res.token;
+        $('sm-pin').value = '';
+        renderChoose();
+        show('choose');
+      } else if (res && res.error === 'wrong') {
+        fail('That Access Code or PIN is not correct. Check them and try again.');
+      } else if (res && res.error === 'locked') {
+        fail('Too many wrong tries. Wait ' + (res.minutes || 15) + ' minutes, or ask your teacher for your code.');
+      } else {
+        fail('SpeakMentor is not ready yet. Please tell your teacher.');
+      }
+    }).catch(() => {
+      fail('Could not reach SpeakMentor. Check your internet connection and try again.');
+    }).then(() => {
+      btn.disabled = false;
+      btn.textContent = 'Start';
+    });
+  });
+
+  /* Wording that depends on whether the backend is connected */
+  if (LIVE) {
+    $('modeNote').textContent = SR
+      ? 'Phase 4 test version. Sign-in, saving, the tutor and the feedback are real. You can speak or type, and the tutor\'s replies are spoken aloud. The tutor checks grammar and vocabulary, not pronunciation.'
+      : 'Phase 4 test version. Sign-in, saving, the tutor and the feedback are real. Voice input does not work in this browser, so type your answers. Chrome or Edge works best.';
+    $('signinNote').textContent = 'Enter the Access Code and PIN your teacher gave you. They are the same as for WriteMentor.';
+    $('stWorking').textContent = 'Sign-in with your Access Code and PIN, saving the summary to the teacher\'s records, voice input where your browser supports it, spoken tutor replies, feedback on grammar and vocabulary, the say it again step, and the feedback timing switch.';
+    $('stTodo').textContent = 'The teacher area. How well the microphone hears you depends on your browser, your device and the room.';
+    $('forgot').hidden = false;
+    $('stSim').hidden = true;
+    $('micBtn').hidden = !SR;
+    $('voiceBtn').hidden = !TTS;
+    if (!SR) $('lead').textContent = 'This is where you practise English with a patient tutor. Voice input does not work in this browser, so you type your answers. Read each question, write your answer, read one or two corrections, and write the sentence again.';
+  } else {
+    $('sm-code').value = 'DEMO-01';
+    $('sm-pin').value = '1234';
+    $('signinNote').textContent = 'Preview sign-in: any code and PIN open the preview. Real codes are checked only in the test version.';
+  }
+
+  $('forgotBtn').addEventListener('click', () => {
+    const msg = $('forgotMsg');
+    const btn = $('forgotBtn');
+    const email = $('sm-email').value.trim();
+    const say = (text) => { msg.textContent = text; msg.hidden = false; };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say('Type your email address first.'); return; }
+    btn.disabled = true;
+    api('forgot', { email: email }).then((res) => {
+      if (res && res.ok) say('Your request was sent to the LRSC. A staff member will contact you by email.');
+      else if (res && res.error === 'email') say('That email address does not look right. Check it and try again.');
+      else say('The request could not be sent now. Please ask your teacher for your code.');
+    }).catch(() => {
+      say('Could not reach SpeakMentor. Check your internet connection and try again.');
+    }).then(() => { btn.disabled = false; });
+  });
+
+  /* ---------- Choose book and unit ---------- */
+  function renderChoose() {
+    const books = $('books');
+    books.textContent = '';
+    BOOKS.forEach((b) => {
+      const btn = h('button', 'book');
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(state.book === b.id));
+      btn.appendChild(h('b', null, b.name));
+      btn.addEventListener('click', () => { state.book = b.id; renderChoose(); });
+      books.appendChild(btn);
+    });
+    const units = $('units');
+    units.textContent = '';
+    let ready = false;
+    for (let n = 1; n <= 8; n++) {
+      const open = state.book === UNIT.book && n === UNIT.unit;
+      const btn = h('button', 'unit');
+      btn.type = 'button';
+      btn.appendChild(h('span', 'n', 'Unit ' + n));
+      btn.appendChild(h('span', 't', open ? UNIT.title : 'Waiting for your material'));
+      if (open) {
+        btn.setAttribute('aria-pressed', 'true');
+        ready = true;
+      } else {
+        btn.disabled = true;
+        btn.appendChild(h('span', 'pill todo', 'Coming soon'));
+      }
+      units.appendChild(btn);
+    }
+    $('startBtn').disabled = !ready;
+  }
+  $('startBtn').addEventListener('click', () => {
+    state.mode = $('sm-mode-end').checked ? 'end' : 'each';
+    startSession();
+  });
+
+  /* ---------- Practice ---------- */
+  function startSession() {
+    state.run++;
+    state.sessionId = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    state.turn = 0;
+    state.log = [];
+    state.current = null;
+    $('thread').textContent = '';
+    $('where').textContent = 'Book ' + UNIT.book + ', Unit ' + UNIT.unit + ': ' + UNIT.title;
+    show('chat');
+    updateCount();
+    setComposer('wait');
+    tutorSay(UNIT.opening + ' ' + UNIT.turns[0].question, () => setComposer('answer'));
+  }
+  function updateCount() {
+    const n = Math.min(state.turn + 1, UNIT.turns.length);
+    $('count').textContent = 'Question ' + n + ' of ' + UNIT.turns.length;
+  }
+  function setStep(n) {
+    $('steps').querySelectorAll('li').forEach((li) => {
+      const on = Number(li.dataset.step) === n;
+      li.classList.toggle('on', on);
+      if (on) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    });
+  }
+  function addBubble(who, text, extra) {
+    const el = h('div', 'msg ' + who + (extra ? ' ' + extra : ''));
+    el.appendChild(h('span', 'who', who === 'tutor' ? 'Tutor' : 'You'));
+    el.appendChild(h('span', null, text));
+    $('thread').appendChild(el);
+    toBottom();
+    return el;
+  }
+  let voiceOn = true;
+  function speak(text) {
+    if (!LIVE || !TTS || !voiceOn) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US';
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function tutorSay(text, cb) {
+    const run = state.run;
+    const typing = addBubble('tutor', 'is writing', 'typing');
+    later(() => {
+      typing.remove();
+      addBubble('tutor', text);
+      speak(text);
+      if (cb) cb();
+    }, 800, run);
+  }
+  function action(label, cls, fn) {
+    const b = h('button', 'btn' + (cls ? ' ' + cls : ''), label);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    $('actions').appendChild(b);
+    return b;
+  }
+  function setComposer(mode) {
+    state.phase = mode;
+    const ta = $('sm-answer');
+    $('actions').textContent = '';
+    $('err').hidden = true;
+    $('tip').hidden = true;
+    const input = mode === 'answer' || mode === 'repeat';
+    $('inputRow').hidden = !input;
+    $('micNote').hidden = !input;
+    if (input) ta.value = '';
+    if (mode === 'wait') {
+      $('hint').textContent = 'The tutor is replying.';
+    } else if (mode === 'answer') {
+      setStep(1);
+      $('answerLbl').textContent = 'Your answer';
+      $('hint').textContent = 'Tap the microphone and speak, or type your answer.';
+      $('micNote').textContent = 'Preview: tapping the microphone inserts a sample student answer.';
+      action('Confirm my answer', '', onConfirm);
+    } else if (mode === 'choice') {
+      setStep(3);
+      $('hint').textContent = 'Read the feedback. Then say the corrected sentence.';
+      action('Say it again', '', () => setComposer('repeat'));
+      action('Continue', 'ghost', () => nextTurn());
+    } else if (mode === 'repeat') {
+      setStep(4);
+      $('answerLbl').textContent = 'Say the corrected sentence';
+      $('hint').textContent = 'Now say the corrected sentence.';
+      $('micNote').textContent = 'Preview: tapping the microphone inserts the corrected sentence.';
+      action('Check my sentence', '', onConfirm);
+      action('Skip', 'ghost', () => nextTurn());
+    } else if (mode === 'end') {
+      setStep(0);
+      $('hint').textContent = 'Session complete.';
+      action('See my summary', '', showSummary);
+    }
+    if (LIVE) {
+      $('micBtn').hidden = !SR;
+      $('micNote').hidden = !input || !SR;
+      if (SR) {
+        $('micNote').textContent = 'Tap the microphone, speak, then tap it again to stop. You can also type.';
+        $('micBtn').setAttribute('aria-label', 'Microphone');
+      } else {
+        if (mode === 'answer') $('hint').textContent = 'Type your answer in English, then confirm.';
+        if (mode === 'repeat') { $('answerLbl').textContent = 'Write the corrected sentence'; $('hint').textContent = 'Now write the corrected sentence.'; }
+        $('sm-answer').placeholder = 'Type here';
+      }
+    }
+    toBottom();
+  }
+
+  /* ---------- Real microphone (Phase 4) ---------- */
+  let rec = null;
+  function stopMic() {
+    if (rec) { try { rec.abort(); } catch (e) {} }
+    state.listening = false;
+    $('micBtn').classList.remove('live');
+  }
+  function micProblem(code) {
+    if (code === 'not-allowed' || code === 'service-not-allowed') return 'The microphone is blocked on this page. Allow the microphone in your browser, or type your answer.';
+    if (code === 'no-speech') return 'I did not hear you. Tap the microphone and try again, or type your answer.';
+    if (code === 'audio-capture') return 'No microphone was found. Check it is connected, or type your answer.';
+    if (code === 'network') return 'Voice input needs an internet connection. Try again, or type your answer.';
+    return 'The microphone did not work. Try again, or type your answer.';
+  }
+  function realMic() {
+    if (state.phase !== 'answer' && state.phase !== 'repeat') return;
+    const mic = $('micBtn');
+    const err = $('err');
+    if (state.listening) { try { rec.stop(); } catch (e) {} return; }
+    if (!SR) { err.textContent = 'Voice input does not work in this browser. Please type your answer, or use Chrome or Edge.'; err.hidden = false; return; }
+    if (TTS) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    err.hidden = true;
+    const run = state.run;
+    const phase = state.phase;
+    const ta = $('sm-answer');
+    let finalText = '';
+    let problem = '';
+    rec = new SR();
+    rec.lang = 'en-US';
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    rec.onresult = (ev) => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const part = ev.results[i];
+        if (part.isFinal) finalText += part[0].transcript + ' '; else interim += part[0].transcript;
+      }
+      ta.value = (finalText + interim).replace(/\s+/g, ' ').trim();
+    };
+    rec.onerror = (ev) => { problem = ev && ev.error ? ev.error : 'other'; };
+    rec.onend = () => {
+      state.listening = false;
+      mic.classList.remove('live');
+      if (run !== state.run || phase !== state.phase) return;
+      const heard = ta.value.trim();
+      if (heard) {
+        if (phase === 'answer') setStep(2);
+        $('hint').textContent = 'This is what the microphone heard. Fix any wrong word, then confirm.';
+        if (problem === 'not-allowed') { err.textContent = micProblem(problem); err.hidden = false; }
+      } else {
+        err.textContent = micProblem(problem || 'no-speech');
+        err.hidden = false;
+        $('hint').textContent = phase === 'repeat' ? 'Now say the corrected sentence.' : 'Tap the microphone and speak, or type your answer.';
+      }
+      toBottom();
+    };
+    try {
+      rec.start();
+      state.listening = true;
+      mic.classList.add('live');
+      ta.value = '';
+      $('hint').textContent = 'Listening. Speak now, then tap the microphone again to stop.';
+    } catch (e) {
+      state.listening = false;
+      err.textContent = micProblem('other');
+      err.hidden = false;
+    }
+  }
+
+  $('micBtn').addEventListener('click', () => {
+    if (LIVE) { realMic(); return; }
+    if (state.listening || (state.phase !== 'answer' && state.phase !== 'repeat')) return;
+    const run = state.run;
+    const phase = state.phase;
+    const mic = $('micBtn');
+    state.listening = true;
+    mic.classList.add('live');
+    $('err').hidden = true;
+    $('hint').textContent = 'Listening (simulated).';
+    setTimeout(() => {
+      state.listening = false;
+      mic.classList.remove('live');
+      if (run !== state.run || phase !== state.phase) return;
+      const t = UNIT.turns[state.turn];
+      if (phase === 'answer') {
+        $('sm-answer').value = t.heard;
+        setStep(2);
+        $('hint').textContent = 'This is what the microphone heard. Fix any wrong word, then confirm.';
+        if (t.tip) { $('tip').textContent = t.tip; $('tip').hidden = false; }
+      } else {
+        $('sm-answer').value = state.current.corrected;
+        $('hint').textContent = 'This is what the microphone heard. Check it, then confirm.';
+      }
+      toBottom();
+    }, reduced ? 300 : 1500);
+  });
+  $('sm-answer').addEventListener('input', () => {
+    if (state.phase === 'answer') setStep(2);
+  });
+
+  function onConfirm() {
+    if (LIVE && state.listening) stopMic();
+    const text = $('sm-answer').value.trim();
+    if (!text) {
+      $('err').textContent = state.phase === 'repeat' ? 'Say or type the corrected sentence first.' : 'Say or type your answer first.';
+      $('err').hidden = false;
+      return;
+    }
+    if (state.phase === 'answer') handleAnswer(text); else if (state.phase === 'repeat') handleRepeat(text);
+  }
+
+  /* Phase 3: the answer goes to the real AI tutor. */
+  function liveFail(bubble, text, res) {
+    bubble.remove();
+    setComposer('answer');
+    $('sm-answer').value = text;
+    let msg = 'The tutor could not check your answer. Please try again.';
+    if (res && res.error === 'expired') msg = 'Your sign-in has ended. Open SpeakMentor again and sign in.';
+    else if (res && res.error === 'limit') msg = 'You have reached the limit of answers for now. Try again later.';
+    else if (res && res.error === 'nokey') msg = 'The tutor is not ready yet. Please tell your teacher.';
+    $('err').textContent = msg;
+    $('err').hidden = false;
+  }
+  function handleAnswerLive(text) {
+    const run = state.run;
+    const bubble = addBubble('student', text);
+    setComposer('wait');
+    $('hint').textContent = 'Checking your answer.';
+    api('turn', { token: state.token, book: UNIT.book, unit: UNIT.unit, turn: state.turn, text: text }).then((res) => {
+      if (run !== state.run) return;
+      if (!res || !res.ok) { liveFail(bubble, text, res); return; }
+      const matched = Array.isArray(res.errors) ? res.errors.slice(0, 2) : [];
+      const entry = {
+        said: text, matched: matched, corrected: res.corrected || text, clean: !matched.length,
+        known: true, repeated: false, tries: 0, strength: res.strength || null, reply: res.reply || ''
+      };
+      state.log.push(entry);
+      state.current = entry;
+      if (state.mode === 'end') { nextTurn(); return; }
+      addFeedback(entry);
+      if (matched.length) setComposer('choice'); else nextTurn();
+    }).catch(() => {
+      if (run !== state.run) return;
+      liveFail(bubble, text, null);
+    });
+  }
+
+  function handleAnswer(text) {
+    if (LIVE) { handleAnswerLive(text); return; }
+    const t = UNIT.turns[state.turn];
+    const run = state.run;
+    addBubble('student', text);
+    /* One or two priority errors per turn, never more. */
+    const matched = t.errors.filter((e) => rx(e.find).test(text)).slice(0, 2);
+    const corrected = matched.reduce(
+      (acc, e) => acc.replace(rx(e.find), (m) => (/^[A-Z]/.test(m) ? cap(e.fix) : e.fix)), text);
+    const clean = !matched.length && t.errors.every((e) => rx(e.fix).test(text));
+    const known = matched.length > 0 || clean;
+    const entry = { said: text, matched: matched, corrected: corrected, clean: clean, known: known, repeated: false, tries: 0, strength: known ? t.strength : null };
+    state.log.push(entry);
+    state.current = entry;
+    if (state.mode === 'end') { nextTurn(); return; }
+    setComposer('wait');
+    $('hint').textContent = 'Checking your answer.';
+    later(() => {
+      addFeedback(entry);
+      if (matched.length) setComposer('choice'); else nextTurn();
+    }, 650, run);
+  }
+
+  function swapLine(e) {
+    const p = h('p', 'swap');
+    p.appendChild(h('s', null, e.find));
+    p.appendChild(document.createTextNode('  \u2192  '));
+    p.appendChild(h('span', 'to', e.fix));
+    return p;
+  }
+  function addFeedback(entry) {
+    let box;
+    if (entry.matched.length) {
+      box = h('div', 'fb');
+      const head = h('p', 'fb-head');
+      head.appendChild(h('b', null, 'Feedback'));
+      head.appendChild(h('span', null, 'Grammar and vocabulary only. Pronunciation is not checked.'));
+      box.appendChild(head);
+      const ul = h('ul', 'fb-items');
+      entry.matched.forEach((e) => {
+        const li = h('li');
+        li.appendChild(h('span', 'pill ' + e.type, TYPE[e.type]));
+        li.appendChild(swapLine(e));
+        li.appendChild(h('p', 'why', e.why));
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+      const fixed = h('div', 'fixed');
+      fixed.appendChild(h('h3', null, 'Corrected sentence'));
+      fixed.appendChild(h('p', null, entry.corrected));
+      box.appendChild(fixed);
+    } else if (entry.clean) {
+      box = h('div', 'fb ok', 'No important errors in this answer. Well done.');
+    } else {
+      box = h('div', 'fb note', 'Preview only: prepared feedback covers the sample answers. Feedback on your own words arrives when the real AI tutor is connected in Phase 3.');
+    }
+    $('thread').appendChild(box);
+    toBottom();
+  }
+
+  function handleRepeat(text) {
+    const entry = state.current;
+    const run = state.run;
+    addBubble('student', text);
+    entry.tries++;
+    if (norm(text) === norm(entry.corrected)) {
+      entry.repeated = true;
+      setComposer('wait');
+      later(() => { addBubble('tutor', 'Correct. Well said.'); nextTurn(); }, 500, run);
+    } else if (entry.tries < 2) {
+      $('sm-answer').value = '';
+      later(() => {
+        addBubble('tutor', 'Almost. Look at the corrected sentence and try one more time, or tap Skip.');
+      }, 400, run);
+    } else {
+      setComposer('wait');
+      later(() => { addBubble('tutor', 'Let us move on. You will see this correction again in your summary.'); nextTurn(); }, 500, run);
+    }
+  }
+
+  function nextTurn() {
+    const prev = UNIT.turns[state.turn];
+    const entry = state.current;
+    state.turn++;
+    const last = state.turn >= UNIT.turns.length;
+    const react = entry && entry.reply ? entry.reply : (entry && entry.known ? prev.reply : 'Thank you for your answer.');
+    setComposer('wait');
+    tutorSay(react + ' ' + (last ? UNIT.closing : UNIT.turns[state.turn].question), () => {
+      if (last) { setComposer('end'); } else { updateCount(); setComposer('answer'); }
+    });
+  }
+
+  $('endBtn').addEventListener('click', () => {
+    state.run++;
+    stopMic();
+    try { if (TTS) window.speechSynthesis.cancel(); } catch (e) {}
+    if (state.log.length) { showSummary(); } else { renderChoose(); show('choose'); }
+  });
+
+  /* ---------- Summary ---------- */
+  function showSummary() {
+    state.run++;
+    const total = UNIT.turns.length;
+    const done = state.log.length;
+    const name = $('sm-name').value.trim();
+    const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+    const facts = $('facts');
+    facts.textContent = '';
+    const fact = (label, value) => {
+      const s = h('span', null, label + ' ');
+      s.appendChild(h('b', null, value));
+      facts.appendChild(s);
+    };
+    if (name) fact('Student', name);
+    fact('Unit', 'Book ' + UNIT.book + ', Unit ' + UNIT.unit);
+    fact('Answered', done + ' of ' + total);
+    fact('Date', date);
+
+    const strengths = $('strengths');
+    strengths.textContent = '';
+    const repeated = state.log.filter((e) => e.repeated).length;
+    const list = ['You answered ' + done + ' of ' + total + ' questions in full sentences.'];
+    if (repeated) list.push('You said ' + repeated + ' corrected ' + (repeated === 1 ? 'sentence' : 'sentences') + ' again without the error.');
+    state.log.forEach((e) => { if (e.strength && list.length < 5 && list.indexOf(e.strength) < 0) list.push(e.strength); });
+    list.forEach((s) => strengths.appendChild(h('li', null, s)));
+
+    const corr = $('corrections');
+    corr.textContent = '';
+    const withErrors = state.log.filter((e) => e.matched.length);
+    if (!withErrors.length) {
+      corr.appendChild(h('li', null, 'No corrections were recorded in this session.'));
+    }
+    withErrors.forEach((entry) => {
+      entry.matched.forEach((e, i) => {
+        const li = h('li');
+        const tags = h('div', 'tags');
+        tags.appendChild(h('span', 'pill ' + e.type, TYPE[e.type]));
+        if (i === 0 && entry.repeated) tags.appendChild(h('span', 'pill good', 'Repeated correctly'));
+        li.appendChild(tags);
+        li.appendChild(swapLine(e));
+        li.appendChild(h('p', 'why', e.why));
+        corr.appendChild(li);
+      });
+    });
+
+    const vocab = $('vocab');
+    vocab.textContent = '';
+    UNIT.vocab.forEach((v) => {
+      vocab.appendChild(h('dt', null, v[0]));
+      vocab.appendChild(h('dd', null, v[1]));
+    });
+    show('summary');
+    saveSummary();
+  }
+
+  function saveSummary() {
+    const note = $('saveNote');
+    const retry = $('retryBtn');
+    const set = (text, cls) => { note.textContent = text; note.className = 'preview-note' + (cls ? ' ' + cls : ''); };
+    retry.hidden = true;
+    if (!LIVE) { set('Preview only. This summary is not saved.'); return; }
+    const sid = state.sessionId;
+    const corrections = [];
+    state.log.forEach((entry) => {
+      entry.matched.forEach((e) => {
+        corrections.push({ type: e.type, find: e.find, fix: e.fix, repeated: entry.repeated });
+      });
+    });
+    set('Saving your summary.');
+    api('save', {
+      token: state.token, sessionId: sid,
+      book: UNIT.book, unit: UNIT.unit, mode: state.mode,
+      answered: state.log.length, total: UNIT.turns.length,
+      corrections: corrections
+    }).then((res) => {
+      if (sid !== state.sessionId) return;
+      if (res && res.ok) {
+        set('Saved to your teacher\'s records.', 'saved');
+      } else if (res && res.error === 'expired') {
+        set('Not saved, because your sign-in has ended. Open SpeakMentor again and sign in to save your next session.', 'failed');
+      } else if (res && res.error === 'limit') {
+        set('Not saved. You have reached the limit of saved sessions for now. Try again later.', 'failed');
+      } else {
+        set('Not saved. Please tell your teacher.', 'failed');
+      }
+    }).catch(() => {
+      if (sid !== state.sessionId) return;
+      set('Not saved. Check your internet connection, then tap Try again.', 'failed');
+      retry.hidden = false;
+    });
+  }
+  $('voiceBtn').addEventListener('click', () => {
+    voiceOn = !voiceOn;
+    $('voiceBtn').textContent = voiceOn ? 'Voice: on' : 'Voice: off';
+    $('voiceBtn').setAttribute('aria-pressed', String(voiceOn));
+    if (!voiceOn && TTS) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  });
+  $('retryBtn').addEventListener('click', saveSummary);
+  $('againBtn').addEventListener('click', startSession);
+  $('otherBtn').addEventListener('click', () => { renderChoose(); show('choose'); });
+
+  renderChoose();
+})();
+</script>
+</body>
+</html>
